@@ -18,3 +18,4 @@ This folder is the working contract for the frontend implementation.
 - `frontend/SPEC-FE-004-summary-charts.md`
 - `frontend/SPEC-FE-005-authentication-bonus.md`
 - `frontend/SPEC-FE-006-tailwind-ui-standard.md`
+- `frontend/SPEC-FE-007-access-seed.md`

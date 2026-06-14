@@ -65,6 +65,12 @@ Run frontend migrations:
 php bin/console doctrine:migrations:migrate --no-interaction
 ```
 
+Load the initial access seed:
+
+```bash
+php bin/console doctrine:fixtures:load --no-interaction
+```
+
 Start the local server:
 
 ```bash
@@ -78,6 +84,20 @@ http://127.0.0.1:8010/
 ```
 
 The dashboard route redirects to `/login` until a user is authenticated and has completed OTP verification.
+
+## Initial Access Seed
+
+The fixture seeds these demo accounts:
+
+- `demo.user@example.test` / `TestPass123!`
+- `admin.user@example.test` / `AdminPass123!`
+
+Both accounts have OTP enabled:
+
+- `demo.user@example.test` secret: `RMLJORAZ42L6LNFUL644XEQ54AWHT4EDFWNN4SQSCPXMKTBE2X3Q`
+- `admin.user@example.test` secret: `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`
+
+Add the secret in Google Authenticator, then use the password above on `/login` and complete the `/2fa` step.
 
 ## Docker Setup
 
@@ -198,6 +218,7 @@ php bin/console lint:container
 php bin/console lint:twig templates
 php bin/console debug:router
 php bin/console doctrine:migrations:status
+php bin/console doctrine:fixtures:load --no-interaction
 ```
 
 Manual smoke test:
