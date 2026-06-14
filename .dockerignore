@@ -1,0 +1,8 @@
+.git
+.phpunit.cache
+docs/TECHNICAL_INTERVIEW_GUIDE.md
+var/cache
+var/log
+vendor
+.env.local
+.env.*.local

@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cosmos Summary Dashboard{% endblock %}
+
+{% block body %}
+    {% set process = dashboard.process %}
+    {% set processes = dashboard.processes %}
+    {% set sections = dashboard.sections %}
+    {% set charts = dashboard.charts %}
+    {% set totals = dashboard.totals %}
+
+    <header class="mb-6 flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-start lg:justify-between">
+        <div class="min-w-0">
+            <p class="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Cosmos Technical Test</p>
+            <h1 class="text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">Summary Dashboard</h1>
+            {% if process %}
+                <p class="mt-2 max-w-4xl text-sm text-slate-600">
+                    Showing process date <span class="font-semibold text-slate-800">{{ process.process_date }}</span>.
+                    Files: {{ process.raw_file }}, {{ process.etl_file }}, {{ process.summary_file }}.
+                </p>
+            {% else %}
+                <p class="mt-2 text-sm text-slate-600">No backend ETL process has been generated yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {% if process %}
+                <span class="inline-flex w-fit items-center rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
+                    {{ process.status|capitalize }}
+                </span>
+            {% endif %}
+
+            {% if processes is not empty %}
+                <form method="get" action="{{ path('dashboard_index') }}" class="flex min-w-64 items-center gap-2">
+                    <label for="process" class="text-sm font-semibold text-slate-700">Process</label>
+                    <select
+                        id="process"
+                        name="process"
+                        class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        onchange="this.form.submit()"
+                    >
+                        {% for option in processes %}
+                            <option value="{{ option.id }}" {{ dashboard.selected_process_id == option.id ? 'selected' : '' }}>
+                                {{ option.process_date }} - #{{ option.id }} - {{ option.status }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if dashboard.invalid_selection %}
+        <div class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            The selected process was not found. Showing the latest available process.
+        </div>
+    {% endif %}
+
+    {% if not process %}
+        <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-950">No Summary Data</h2>
+            <p class="mt-2 text-sm text-slate-600">
+                Run the backend ETL first:
+                <code class="rounded bg-slate-100 px-1.5 py-1 text-slate-800">php bin/console app:users:etl --no-sftp</code>
+            </p>
+        </section>
+    {% else %}
+        <section class="mb-5 grid gap-4 md:grid-cols-3" aria-label="Process metrics">
+            <article class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-sm font-medium text-slate-500">Registered Users</div>
+                <div class="mt-1 text-3xl font-bold text-slate-950">{{ totals.users }}</div>
+            </article>
+            <article class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-sm font-medium text-slate-500">ETL Detail Rows</div>
+                <div class="mt-1 text-3xl font-bold text-slate-950">{{ totals.etl_rows }}</div>
+            </article>
+            <article class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-sm font-medium text-slate-500">Summary Rows</div>
+                <div class="mt-1 text-3xl font-bold text-slate-950">{{ totals.summary_rows }}</div>
+            </article>
+        </section>
+
+        <section class="mb-5 grid gap-4 lg:grid-cols-2" aria-label="Summary charts">
+            {% for chartKey, chart in charts %}
+                <article class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="mb-5 flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-950">{{ chart.title }}</h2>
+                            <p class="mt-1 text-sm text-slate-500">Based on the selected process summary rows.</p>
+                        </div>
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700">
+                            {{ chart.total }}
+                        </span>
+                    </div>
+
+                    {% if chart.total > 0 %}
+                        <div class="space-y-4">
+                            {% for row in chart.rows %}
+                                <div>
+                                    <div class="mb-1 flex items-center justify-between gap-3 text-sm">
+                                        <span class="font-semibold text-slate-800">{{ row.label|title }}</span>
+                                        <span class="tabular-nums text-slate-600">{{ row.count }} / {{ row.percentage }}%</span>
+                                    </div>
+                                    <div class="h-3 overflow-hidden rounded-full bg-slate-100" aria-label="{{ chart.title }} {{ row.label }} {{ row.percentage }} percent">
+                                        <div
+                                            class="{{ chartKey == 'gender' ? 'bg-blue-500' : 'bg-emerald-500' }} h-full rounded-full"
+                                            style="width: {{ row.percentage }}%"
+                                        ></div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+                            No chart data available for this process.
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+
+        <section class="grid gap-4 lg:grid-cols-2" aria-label="Summary sections">
+            {% for sectionName, rows in sections %}
+                <article class="{{ sectionName in ['age', 'city'] ? 'lg:col-span-2' : '' }} rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 class="mb-4 text-lg font-bold text-slate-950">
+                        {{ sectionName == 'os' ? 'Operating System' : sectionName|replace({'_': ' '})|title }}
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead>
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">Label</th>
+                                    {% if sectionName in ['age', 'city'] %}
+                                        <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">Male</th>
+                                        <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">Female</th>
+                                        <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">Other</th>
+                                    {% else %}
+                                        <th class="px-3 py-2 text-left text-xs font-bold uppercase text-slate-500">Total</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for row in rows %}
+                                    <tr>
+                                        <td class="px-3 py-2 font-medium text-slate-800">{{ row.label }}</td>
+                                        {% if sectionName in ['age', 'city'] %}
+                                            <td class="px-3 py-2 text-slate-700">{{ row.male_count ?? 0 }}</td>
+                                            <td class="px-3 py-2 text-slate-700">{{ row.female_count ?? 0 }}</td>
+                                            <td class="px-3 py-2 text-slate-700">{{ row.other_count ?? 0 }}</td>
+                                        {% else %}
+                                            <td class="px-3 py-2 text-slate-700">{{ row.total_count ?? 0 }}</td>
+                                        {% endif %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            {% else %}
+                <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-950">No Summary Rows</h2>
+                    <p class="mt-2 text-sm text-slate-600">The selected process exists, but no summary rows were found.</p>
+                </section>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}
